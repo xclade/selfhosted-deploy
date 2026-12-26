@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "jit=off"]
+    environment:
+      POSTGRES_USER: xclade
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: xclade_store
+    volumes:
+      - xclade_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xclade -d xclade_store"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  store:
+    image: ${XCLADE_IMAGE:-public.ecr.aws/h2v5j9c0/xclade/store-enterprise:v3.0.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+      DATABASE_URL: postgres://xclade:${POSTGRES_PASSWORD}@postgres:5432/xclade_store?sslmode=disable
+      DATABASE_SSL: "false"
+      DATABASE_SSL_ALLOW_INSECURE: "true"
+      REDIS_URL: redis://redis:6379/0
+      XCLADE_API_URL: ${XCLADE_API_URL:-https://api.xclade.com}
+      XCLADE_PAIRING_TOKEN: ${XCLADE_PAIRING_TOKEN:-}
+      XCLADE_LICENSE_KEY: ${XCLADE_LICENSE_KEY:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+      STOREFRONT_URL: ${STOREFRONT_URL:-}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET is required}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY:?MASTER_ENCRYPTION_KEY is required}
+      SELF_HOSTED_LOCAL_UPLOADS: ${SELF_HOSTED_LOCAL_UPLOADS:-true}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-west-2}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_PREFIX: ${S3_PREFIX:-store-media}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
+    volumes:
+      - xclade_uploads:/uploads
+    healthcheck:
+      test: ["CMD", "/store", "--help"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - store
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  xclade_pgdata:
+  xclade_uploads:
+  caddy_data:
+  caddy_config:

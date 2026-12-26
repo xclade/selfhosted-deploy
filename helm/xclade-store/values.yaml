@@ -1,0 +1,38 @@
+replicaCount: 2
+
+image:
+  repository: public.ecr.aws/h2v5j9c0/xclade/store-enterprise
+  tag: "v3.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  host: api.yourcompany.com
+  tlsSecretName: xclade-store-tls
+
+env:
+  appEnv: production
+  xcladeApiUrl: https://api.xclade.com
+  publicBaseUrl: https://api.yourcompany.com
+  databaseSSL: "true"
+  s3Region: us-west-2
+  s3Prefix: store-media
+
+# Provide an existing Kubernetes Secret containing:
+# DATABASE_URL, JWT_SIGNING_KEY, COOKIE_SECRET, MASTER_ENCRYPTION_KEY,
+# and either XCLADE_PAIRING_TOKEN or XCLADE_LICENSE_KEY.
+existingSecret: xclade-store-secrets
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
