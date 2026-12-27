@@ -1,5 +1,8 @@
 # Xclade Enterprise Self-Hosted (BYOC) Deployment Kit
 
+> [!IMPORTANT]
+> **Xclade Enterprise License Required:** Although this deployment kit and container image are publicly downloadable, the compiled Enterprise store binary enforces cryptographic Ed25519 licensing on startup and **will not boot without an active Xclade Enterprise license**. Before launching CloudFormation, Terraform, Helm, or Docker, create a self-hosted store at [app.xclade.com](https://app.xclade.com) to generate a single-use `XCLADE_PAIRING_TOKEN` (or request an air-gapped `XCLADE_LICENSE_KEY` from Xclade Enterprise Support).
+
 Run the compiled Xclade commerce engine + version-locked Admin Console (`/app`) strictly inside your own cloud VPC or server while retaining full Xclade OAuth 2.1 login and Ed25519 enterprise licensing.
 
 **Data Privacy Guarantee:** 100% of orders, customers, products, pricing, B2B contracts, and PostgreSQL data stay inside your infrastructure. Zero store data transits Xclade Cloud.
